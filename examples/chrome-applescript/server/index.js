@@ -74,11 +74,16 @@ class ChromeControlServer {
   // Coerce tab_id to a safe numeric value before interpolating into
   // AppleScript. inputSchema type:"number" is advisory — runtime may receive
   // a string, which would otherwise be injected into the osascript template.
+  // Only a safe-integer number or a string that is entirely an integer is
+  // accepted: parseInt would turn 1e21, 1.5 or "123abc" into another tab's ID.
   toSafeTabId(tabId) {
     if (tabId === null || tabId === undefined) return null;
-    const n = Number.parseInt(tabId, 10);
-    if (Number.isNaN(n)) {
-      throw new Error("tab_id must be a number");
+    const n =
+      typeof tabId === "string" && /^-?\d+$/.test(tabId)
+        ? Number(tabId)
+        : tabId;
+    if (!Number.isSafeInteger(n)) {
+      throw new Error("tab_id must be an integer");
     }
     return n;
   }
